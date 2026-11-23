@@ -298,6 +298,57 @@ def _save_core_chart(core: pd.DataFrame) -> Path:
     return path
 
 
+def _save_co2_chart(summary: pd.DataFrame) -> Path:
+    ASSETS.mkdir(parents=True, exist_ok=True)
+    order = [
+        ("uncontrolled", "Uncontrolled"),
+        ("tou", "TOU"),
+        ("lp_perfect_foresight", "LP (1:5:2)"),
+        ("lp_equal_weights_sensitivity", "LP (1:1:1)"),
+    ]
+    co2 = summary.set_index("strategy")
+    labels = [label for _, label in order]
+    values = [float(co2.loc[strategy, "co2_kg_mean"]) for strategy, _ in order]
+    colors = [COLORS["blue"], COLORS["gold"], COLORS["cyan"], COLORS["cyan"]]
+
+    fig, ax = plt.subplots(figsize=(11.5, 4.8), constrained_layout=True)
+    bars = ax.bar(range(len(labels)), values, color=colors, width=0.62, zorder=3)
+    ax.set_title(
+        "Average CO2 emissions",
+        loc="left",
+        fontweight="bold",
+        color=COLORS["ink"],
+        pad=12,
+    )
+    ax.set_ylabel("kg CO2 / scenario")
+    ax.set_xticks(range(len(labels)), labels, rotation=18, ha="right")
+    ax.grid(axis="y", color=COLORS["line"], linewidth=0.8, zorder=0)
+    ax.set_axisbelow(True)
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+    ax.bar_label(
+        bars,
+        labels=[f"{value:.2f}" for value in values],
+        padding=4,
+        fontsize=9,
+        color=COLORS["ink"],
+    )
+    ax.set_ylim(0, max(values) * 1.24)
+    fig.suptitle(
+        "CO2 comparison across 45 scenarios",
+        x=0.02,
+        y=1.05,
+        ha="left",
+        fontsize=16,
+        fontweight="bold",
+        color=COLORS["navy"],
+    )
+    path = ASSETS / "co2_comparison_all_four.png"
+    fig.savefig(path, dpi=220, bbox_inches="tight")
+    plt.close(fig)
+    return path
+
+
 def _save_schedule_chart() -> Path:
     scenario_dir = SOURCE_RESULTS / "scenarios" / SCENARIO_ID
     baseline = pd.read_csv(SOURCE_PACKAGE / "common_hourly_baseline.csv")
@@ -830,6 +881,7 @@ def build() -> None:
     tables = _write_tables(summary, all_metrics, extra)
     chart_paths = {
         "core": _save_core_chart(tables["core"]),
+        "co2": _save_co2_chart(summary),
         "schedule": _save_schedule_chart(),
         "forecast": _save_forecast_chart(tables["forecast_metrics"]),
     }
