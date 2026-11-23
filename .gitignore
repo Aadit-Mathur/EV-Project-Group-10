@@ -10,8 +10,10 @@ __pycache__/
 *.docx
 generate_report.py
 
-# Locally generated presentation deck (source and supporting assets are tracked)
+# Presentation
 Presentation/EV_Smart_Charging_Presentation.pptx
+presentation_extract.txt
+roadmap_extract.txt
 
 # Distribution / packaging
 .Python
